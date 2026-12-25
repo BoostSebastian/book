@@ -1,0 +1,45 @@
+# Håller Supabase-projektet vaket.
+# Gratisprojekt pausas efter ungefär en veckas inaktivitet. Det här jobbet gör en liten
+# fråga mot databasen varannan dag så att projektet räknas som aktivt.
+# Misslyckas frågan (t.ex. om projektet redan är pausat) blir jobbet rött och GitHub mejlar dig.
+name: Håll Supabase vaket
+
+on:
+  schedule:
+    - cron: '23 5 */2 * *' # varannan dag kl 05:23 UTC
+  workflow_dispatch: # kan även köras för hand under Actions-fliken
+
+permissions:
+  actions: write # för att hålla schemat igång, se sista steget
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fråga databasen
+        run: |
+          # Adress och publik nyckel läses från config.js (samma som appen använder)
+          URL=$(node -e "global.window = {}; require('./config.js'); process.stdout.write(window.BOOKS_CONFIG.supabaseUrl)")
+          KEY=$(node -e "global.window = {}; require('./config.js'); process.stdout.write(window.BOOKS_CONFIG.supabaseKey)")
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then echo "Supabase är inte inställt i config.js"; exit 1; fi
+          for i in 1 2 3; do
+            CODE=$(curl -sS -o /tmp/svar.txt -w '%{http_code}' --max-time 30 \
+              "$URL/rest/v1/books?select=id&limit=1" -H "apikey: $KEY" || echo 000)
+            echo "Försök $i: HTTP $CODE"
+            if [ "$CODE" = "200" ]; then echo "Supabase svarar – projektet hålls vaket."; exit 0; fi
+            sleep 20
+          done
+          echo "::error::Supabase svarade inte (HTTP $CODE). Är projektet pausat? Öppna supabase.com och tryck Restore project."
+          head -c 500 /tmp/svar.txt || true
+          exit 1
+
+      - name: Håll schemat igång
+        # GitHub stänger av scheman i publika repon efter 60 dagar utan aktivitet i repot.
+        # Att aktivera arbetsflödet på nytt nollställer den räkningen.
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/supabase-keepalive.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}

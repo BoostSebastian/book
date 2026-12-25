@@ -1,12 +1,12 @@
 # Håller Supabase-projektet vaket.
 # Gratisprojekt pausas efter ungefär en veckas inaktivitet. Det här jobbet gör en liten
-# fråga mot databasen varannan dag så att projektet räknas som aktivt.
+# fråga mot databasen två gånger i veckan så att projektet räknas som aktivt.
 # Misslyckas frågan (t.ex. om projektet redan är pausat) blir jobbet rött och GitHub mejlar dig.
 name: Håll Supabase vaket
 
 on:
   schedule:
-    - cron: '23 5 */2 * *' # varannan dag kl 05:23 UTC
+    - cron: '23 5 * * 1,4' # måndag och torsdag kl 05:23 UTC (max 4 dagar mellan, Supabase pausar efter ca 7)
   workflow_dispatch: # kan även köras för hand under Actions-fliken
 
 permissions:

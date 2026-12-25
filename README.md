@@ -58,7 +58,7 @@ Har du kört `schema.sql` före november 2026: kör även [`supabase/uppdatering
 
 **Pausning:** Supabase pausar gratisprojekt efter ungefär en veckas inaktivitet. Arbetsflödet
 [`.github/workflows/supabase-keepalive.yml`](.github/workflows/supabase-keepalive.yml) gör en liten fråga mot databasen
-varannan dag så att det inte händer. Är projektet redan pausat: öppna supabase.com och tryck **Restore project**
+två gånger i veckan så att det inte händer. Är projektet redan pausat: öppna supabase.com och tryck **Restore project**
 (datan finns kvar). Appen fungerar under tiden och synkar när projektet är igång igen.
 
 Utan `config.js` ifyllt fungerar appen precis som innan, fast bara lokalt i webbläsaren.
